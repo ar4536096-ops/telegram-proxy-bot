@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="fa" dir="rtl" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#070b16">
+  <title>پروکسی پرسرعت تلگرام</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+  <div class="aurora">
+    <span class="blob b1"></span>
+    <span class="blob b2"></span>
+    <span class="blob b3"></span>
+  </div>
+
+  <div class="shell">
+    <header class="hero">
+      <div class="hero-row">
+        <div class="brand">
+          <div class="logo">
+            <svg viewBox="0 0 24 24"><path d="M13 2 4.5 13.2c-.4.5 0 1.3.7 1.3H11l-1.6 7.2c-.2.9 1 1.4 1.5.7L19.5 11c.4-.5 0-1.3-.7-1.3H13.4l1.9-6.9c.2-.9-1-1.4-1.5-.7L13 2z"/></svg>
+          </div>
+          <div>
+            <h1>پروکسی پرسرعت تلگرام</h1>
+            <p><span class="dot-live"></span>لیست زنده · رایگان · تست‌شده</p>
+          </div>
+        </div>
+        <button id="refreshBtn" class="icon-btn" aria-label="تازه‌سازی">⟳</button>
+      </div>
+      <div class="stat-pills">
+        <span class="pill">🟢 <b id="stActive">—</b> فعال</span>
+        <span class="pill">⚡ <b id="stPing">—</b> میانگین پینگ</span>
+        <span class="pill">🔗 <b id="stUses">—</b> اتصال</span>
+      </div>
+    </header>
+
+    <nav class="chips" id="filters">
+      <button class="chip active" data-f="all">✨ همه</button>
+      <button class="chip" data-f="fast">🚀 زیر ۱۰۰ms</button>
+      <button class="chip" data-f="mtproto">🛡 MTProto</button>
+      <button class="chip" data-f="socks">🧦 SOCKS5</button>
+    </nav>
+
+    <main>
+      <div id="skeleton" class="list">
+        <div class="skel"></div>
+        <div class="skel"></div>
+        <div class="skel"></div>
+      </div>
+      <div id="list" class="list hidden"></div>
+      <div id="empty" class="empty hidden">
+        <span class="em-ic">📡</span>
+        <h4 id="emptyTitle">پروکسی فعالی نیست</h4>
+        <p id="emptyText">لیست به‌زودی آپدیت می‌شه، چند لحظه بعد دوباره سر بزن.</p>
+        <button class="btn ghost" id="emptyRetry">🔄 تلاش دوباره</button>
+      </div>
+    </main>
+
+    <footer class="foot">
+      پینگ‌ها هر ۵ دقیقه خودکار تست می‌شوند · با یک ضربه وصل شو 🚀
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/static/js/common.js"></script>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>
