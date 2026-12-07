@@ -1,79 +1,72 @@
-/* Admin panel */
+/* Admin panel — iOS style: segmented · inset list · action sheet · alert */
 (function () {
   'use strict';
   const U = window.UI;
-
   const $ = function (id) { return document.getElementById(id); };
-  const el = {
-    lock: $('lock'), panel: $('panel'),
-    meChip: $('meChip'),
-    stTotal: $('stTotal'), stActive: $('stActive'), stUsed: $('stUsed'), stPing: $('stPing'),
-    addInput: $('addInput'), addLabel: $('addLabel'),
-    addBtn: $('addBtn'), clearAddBtn: $('clearAddBtn'),
-    statusFilters: $('statusFilters'), pingAllBtn: $('pingAllBtn'),
-    searchInput: $('searchInput'),
-    plist: $('plist'), pempty: $('pempty'), listCount: $('listCount'),
-    editModal: $('editModal'), delModal: $('delModal')
-  };
 
-  const state = { list: [], status: 'all', q: '', editing: null, deleting: null };
+  // icons ---------------------------------------------------------------
+  $('brandMark').innerHTML = U.icons.lock;
+  $('refreshBtn').innerHTML = U.icons.refresh;
+  $('addIc').innerHTML = U.icons.plus;
+  $('listIc').innerHTML = U.icons.server;
+  $('pemptyIc').innerHTML = U.icons.search;
+  $('lockIc').innerHTML = U.icons.lock;
+  $('a1').innerHTML = U.icons.pulse;
+  $('a2').innerHTML = U.icons.swap;
+  $('a3').innerHTML = U.icons.edit;
+  $('a4').innerHTML = U.icons.trash;
 
-  // ------------------------------------------------------------ helpers
-  function typeOf(p) { return p.type === 'mtproto' ? 'MTProto' : 'SOCKS5'; }
+  const state = { list: [], status: 'all', q: '', current: null, editing: null };
+
+  // ------------------------------------------------------------- helpers
+  function typeIcon(p) { return p.type === 'mtproto' ? U.icons.shield : U.icons.globe; }
 
   function rowHtml(p, i) {
-    const label = p.label || ('پروکسی #' + p.id);
-    const glyph = U.avatarGlyph(label, '🌐');
-    const stTx = p.status === 'active' ? 'فعال' : 'استفاده‌شده';
+    const label = U.stripFlags(p.label) || ('پروکسی #' + p.id);
+    const on = p.status === 'active';
     return (
-      '<div class="prow" data-id="' + p.id + '" style="animation-delay:' + Math.min(i * 45, 300) + 'ms">' +
-        '<div class="prow-top">' +
-          '<div class="pc-avatar" style="--h:' + U.hue(p.id) + '">' + U.escapeHtml(glyph) + '</div>' +
-          '<div class="prow-info">' +
-            '<div class="t">' + U.escapeHtml(label) + '</div>' +
-            '<div class="s">' + U.escapeHtml(p.host_port) + '</div>' +
-          '</div>' +
-        '</div>' +
-        '<div class="prow-meta">' +
-          '<span class="badge type">' + typeOf(p) + '</span>' +
-          '<span class="badge ' + U.pingClass(p.ping_ms) + '">⚡ ' + U.escapeHtml(U.fmtPing(p.ping_ms)) + '</span>' +
-          '<span class="badge status-' + (p.status === 'active' ? 'active' : 'used') + '">' + stTx + '</span>' +
-          '<span class="badge uses">🔗 ' + p.uses + '</span>' +
-        '</div>' +
-        '<div class="prow-actions">' +
-          '<button class="act ping" data-act="ping">📡 تست</button>' +
-          '<button class="act status" data-act="status">🔁 وضعیت</button>' +
-          '<button class="act edit" data-act="edit">✏️ ویرایش</button>' +
-          '<button class="act del" data-act="del">🗑 حذف</button>' +
-        '</div>' +
-      '</div>'
+      '<button class="iorow" data-id="' + p.id + '" style="animation-delay:' + Math.min(i * 40, 280) + 'ms">' +
+        '<span class="r-ico ' + p.type + '">' + typeIcon(p) + '</span>' +
+        '<span class="r-main">' +
+          '<span class="r-t">' + U.escapeHtml(label) + '</span>' +
+          '<span class="r-s">' + U.escapeHtml(p.host_port) + ' · ' + (p.type === 'mtproto' ? 'MTProto' : 'SOCKS5') + '</span>' +
+        '</span>' +
+        '<span class="r-meta">' +
+          '<span class="ping-badge ' + U.pingClass(p.ping_ms) + '" style="padding:3px 8px;font-size:11px"><i class="dot"></i>' +
+            (p.ping_ms == null ? '—' : p.ping_ms) + '</span>' +
+          '<span class="dot-status ' + (on ? 'on' : 'off') + '"><i class="d"></i>' + (on ? 'فعال' : 'استفاده') + '</span>' +
+        '</span>' +
+        '<span class="r-chev">' + U.icons.chev + '</span>' +
+      '</button>'
     );
   }
 
   function renderList() {
     const rows = state.list;
-    el.listCount.textContent = rows.length ? '(' + rows.length + ')' : '';
+    $('listCount').textContent = rows.length ? rows.length + ' مورد' : '';
     if (!rows.length) {
-      el.plist.classList.add('hidden');
-      el.pempty.classList.remove('hidden');
+      $('plist').classList.add('hidden');
+      $('pempty').classList.remove('hidden');
       return;
     }
-    el.pempty.classList.add('hidden');
-    el.plist.classList.remove('hidden');
-    el.plist.innerHTML = rows.map(rowHtml).join('');
+    $('pempty').classList.add('hidden');
+    $('plist').classList.remove('hidden');
+    $('plist').innerHTML = rows.map(rowHtml).join('');
   }
 
   function renderStats(s) {
-    el.stTotal.textContent = s.total;
-    el.stActive.textContent = s.active;
-    el.stUsed.textContent = s.used;
-    el.stPing.textContent = s.avg_ping ? s.avg_ping + 'ms' : '—';
+    U.countUp($('psTotal'), s.total);
+    U.countUp($('psActive'), s.active);
+    U.countUp($('psUsed'), s.used);
+    U.countUp($('psPing'), s.avg_ping);
+    const t = Math.max(1, s.total);
+    $('barActive').style.width = Math.round((s.active / t) * 100) + '%';
+    $('barUsed').style.width = Math.round((s.used / t) * 100) + '%';
+    $('barPing').style.width = Math.min(100, Math.round((s.avg_ping / 300) * 100)) + '%';
   }
 
-  // ------------------------------------------------------------ data
-  async function loadStats() {
-    renderStats(await U.api('/api/admin/stats'));
-  }
+  // --------------------------------------------------------------- data
+  async function loadStats() { renderStats(await U.api('/api/admin/stats')); }
 
   async function loadList() {
     let qs = '?status=' + encodeURIComponent(state.status);
@@ -88,93 +81,74 @@
     });
   }
 
-  // ------------------------------------------------------------ add
+  // ---------------------------------------------------------------- add
   async function addProxies() {
-    const input = el.addInput.value.trim();
-    if (!input) { U.toast('اول لینک‌ها را وارد کنید', 'err'); U.haptic('error'); return; }
-    el.addBtn.disabled = true;
-    const old = el.addBtn.textContent;
-    el.addBtn.innerHTML = '<span class="spin">⏳</span> در حال افزودن…';
+    const input = $('addInput').value.trim();
+    if (!input) { U.toast('اول لینک‌ها رو وارد کن', 'err'); U.haptic('error'); return; }
+    const btn = $('addBtn');
+    btn.disabled = true;
+    const old = btn.textContent;
+    btn.innerHTML = '<span class="spin">⏳</span> در حال افزودن…';
     try {
       const res = await U.api('/api/admin/proxies', {
         method: 'POST',
-        body: { input: input, label: el.addLabel.value.trim() }
+        body: { input: input, label: $('addLabel').value.trim() }
       });
       const n = res.added.length, m = res.errors.length;
-      if (n) { U.haptic('success'); U.toast('✅ ' + n + ' پروکسی اضافه شد'); el.addInput.value = ''; }
-      if (m) {
-        U.toast('⚠️ ' + n + ' اضافه شد، ' + m + ' ناموفق', 'err');
-        console.warn('add errors:', res.errors);
-      }
+      if (n) { U.haptic('success'); U.toast(n + ' پروکسی اضافه شد ✓'); $('addInput').value = ''; }
+      if (m) { U.toast(n + ' اضافه شد، ' + m + ' ناموفق', 'err'); console.warn(res.errors); }
       await refresh();
     } catch (e) {
-      U.haptic('error');
-      U.toast(e.message, 'err');
+      U.haptic('error'); U.toast(e.message, 'err');
     } finally {
-      el.addBtn.disabled = false;
-      el.addBtn.textContent = old;
+      btn.disabled = false; btn.textContent = old;
     }
   }
 
-  // ------------------------------------------------------------ actions
-  async function rowAction(act, id) {
-    const p = state.list.find(function (x) { return String(x.id) === String(id); });
+  // -------------------------------------------------------- action sheet
+  function openBack(el) { el.classList.add('open'); }
+  function closeBack(el) { el.classList.remove('open'); }
+
+  function openActions(p) {
+    state.current = p;
+    const label = U.stripFlags(p.label) || ('پروکسی #' + p.id);
+    $('asTitle').textContent = '#' + p.id + ' · ' + label + ' — ' + p.host_port;
+    openBack($('actionBack'));
+    U.haptic('light');
+  }
+
+  async function handleAction(a) {
+    const p = state.current;
     if (!p) return;
+    closeBack($('actionBack'));
     try {
-      if (act === 'ping') {
-        U.haptic('light');
-        U.toast('📡 در حال تست…');
-        const fresh = await U.api('/api/admin/proxies/' + id + '/ping', { method: 'POST' });
+      if (a === 'ping') {
+        U.toast('در حال تست…');
+        const fresh = await U.api('/api/admin/proxies/' + p.id + '/ping', { method: 'POST' });
         Object.assign(p, fresh);
-        renderList();
-        if (fresh.ping_ms != null) { U.haptic('success'); U.toast('⚡ ' + fresh.ping_ms + ' ms'); }
-        else { U.haptic('error'); U.toast('❌ پاسخ نداد', 'err'); }
-        loadStats();
-      } else if (act === 'status') {
+        renderList(); loadStats();
+        if (fresh.ping_ms != null) { U.haptic('success'); U.toast(fresh.ping_ms + ' ms ✓'); }
+        else { U.haptic('error'); U.toast('پاسخ نداد ✗', 'err'); }
+      } else if (a === 'status') {
         U.haptic('medium');
         const next = p.status === 'active' ? 'used' : 'active';
-        const fresh = await U.api('/api/admin/proxies/' + id + '/status', {
+        const fresh = await U.api('/api/admin/proxies/' + p.id + '/status', {
           method: 'POST', body: { status: next }
         });
         Object.assign(p, fresh);
-        renderList();
-        loadStats();
-        U.toast(next === 'active' ? '🟢 فعال شد' : '🟠 استفاده‌شده شد');
-      } else if (act === 'edit') {
+        renderList(); loadStats();
+        U.toast(next === 'active' ? 'فعال شد ●' : 'استفاده‌شده شد ◆');
+      } else if (a === 'edit') {
         openEdit(p);
-      } else if (act === 'del') {
+      } else if (a === 'del') {
         openDelete(p);
       }
     } catch (e) {
-      U.haptic('error');
-      U.toast(e.message, 'err');
+      U.haptic('error'); U.toast(e.message, 'err');
     }
   }
 
-  async function pingAll() {
-    el.pingAllBtn.disabled = true;
-    const old = el.pingAllBtn.innerHTML;
-    el.pingAllBtn.innerHTML = '<span class="spin">📡</span> تست…';
-    try {
-      const res = await U.api('/api/admin/ping-all', { method: 'POST' });
-      renderStats(res.stats);
-      state.list = res.proxies;
-      renderList();
-      U.haptic('success');
-      U.toast('✅ تست همه انجام شد');
-    } catch (e) {
-      U.haptic('error');
-      U.toast(e.message, 'err');
-    } finally {
-      el.pingAllBtn.disabled = false;
-      el.pingAllBtn.innerHTML = old;
-    }
-  }
-
-  // ------------------------------------------------------------ edit modal
-  function openModal(m) { m.classList.add('open'); }
-  function closeModal(m) { m.classList.remove('open'); }
-
+  // ---------------------------------------------------------------- edit
   function openEdit(p) {
     state.editing = p;
     $('editId').textContent = '#' + p.id;
@@ -186,17 +160,16 @@
     $('edSecret').value = p.secret || '';
     $('edUser').value = p.username || '';
     $('edPass').value = p.password || '';
-    syncTypeFields();
-    openModal(el.editModal);
-    U.haptic('light');
+    syncType();
+    openBack($('editBack'));
   }
 
-  function syncTypeFields() {
+  function syncType() {
     const isMt = $('edType').value === 'mtproto';
     $('edSecretWrap').classList.toggle('hidden', !isMt);
     $('edAuthWrap').classList.toggle('hidden', isMt);
   }
-  $('edType').addEventListener('change', syncTypeFields);
+  $('edType').addEventListener('change', syncType);
 
   async function saveEdit() {
     const p = state.editing;
@@ -218,98 +191,132 @@
         }
       });
       Object.assign(p, fresh);
-      renderList();
-      loadStats();
-      closeModal(el.editModal);
-      U.haptic('success');
-      U.toast('✅ ذخیره شد');
+      renderList(); loadStats();
+      closeBack($('editBack'));
+      U.haptic('success'); U.toast('ذخیره شد ✓');
     } catch (e) {
-      U.haptic('error');
-      U.toast(e.message, 'err');
-    } finally {
-      btn.disabled = false;
-    }
+      U.haptic('error'); U.toast(e.message, 'err');
+    } finally { btn.disabled = false; }
   }
 
-  // ------------------------------------------------------- delete modal
+  // --------------------------------------------------------------- delete
   function openDelete(p) {
-    state.deleting = p;
-    $('delDesc').textContent = (p.label || p.host_port) + ' حذف شود؟';
-    openModal(el.delModal);
+    state.current = p;
+    const label = U.stripFlags(p.label) || p.host_port;
+    $('delDesc').textContent = '«' + label + '» حذف بشه؟ این عمل برگشت‌پذیر نیست.';
+    openBack($('delBack'));
     U.haptic('medium');
   }
 
   async function confirmDelete() {
-    const p = state.deleting;
+    const p = state.current;
     if (!p) return;
     try {
       await U.api('/api/admin/proxies/' + p.id, { method: 'DELETE' });
-      closeModal(el.delModal);
-      U.haptic('success');
-      U.toast('🗑 حذف شد');
+      closeBack($('delBack'));
+      U.haptic('success'); U.toast('حذف شد ✓');
       await refresh();
     } catch (e) {
-      U.haptic('error');
-      U.toast(e.message, 'err');
+      U.haptic('error'); U.toast(e.message, 'err');
     }
   }
 
-  // ------------------------------------------------------------ events
-  el.addBtn.addEventListener('click', addProxies);
-  el.clearAddBtn.addEventListener('click', function () {
-    el.addInput.value = ''; el.addLabel.value = ''; el.addInput.focus();
-  });
-  el.pingAllBtn.addEventListener('click', pingAll);
+  // ------------------------------------------------------------- ping all
+  async function pingAll() {
+    const btn = $('pingAllBtn');
+    btn.disabled = true;
+    const old = btn.textContent;
+    btn.innerHTML = '<span class="spin">⏳</span>';
+    try {
+      const res = await U.api('/api/admin/ping-all', { method: 'POST' });
+      renderStats(res.stats);
+      state.list = res.proxies;
+      renderList();
+      U.haptic('success'); U.toast('تست همه انجام شد ✓');
+    } catch (e) {
+      U.haptic('error'); U.toast(e.message, 'err');
+    } finally {
+      btn.disabled = false; btn.textContent = old;
+    }
+  }
 
-  el.statusFilters.addEventListener('click', function (ev) {
-    const chip = ev.target.closest('.chip');
-    if (!chip) return;
-    state.status = chip.dataset.s;
-    el.statusFilters.querySelectorAll('.chip').forEach(function (c) {
-      c.classList.toggle('active', c === chip);
+  // -------------------------------------------------------------- events
+  $('addBtn').addEventListener('click', addProxies);
+  $('clearAddBtn').addEventListener('click', function () {
+    $('addInput').value = ''; $('addLabel').value = ''; $('addInput').focus();
+  });
+  $('pingAllBtn').addEventListener('click', pingAll);
+  $('refreshBtn').addEventListener('click', function () {
+    $('refreshBtn').classList.add('spin');
+    refresh().finally(function () {
+      setTimeout(function () { $('refreshBtn').classList.remove('spin'); }, 400);
     });
+  });
+
+  // segmented — pill anchored at RIGHT (RTL: first segment is rightmost)
+  const seg = $('statusSeg');
+  const segPill = $('segPill');
+  segPill.style.left = 'auto';
+  segPill.style.right = '3px';
+  function movePillR(i) { segPill.style.transform = 'translateX(' + (-i * 100) + '%)'; }
+  movePillR(0);
+
+  seg.addEventListener('click', function (ev) {
+    const b = ev.target.closest('button[data-s]');
+    if (!b) return;
+    const btns = Array.prototype.slice.call(seg.querySelectorAll('button'));
+    const i = btns.indexOf(b);
+    btns.forEach(function (x, j) { x.classList.toggle('active', j === i); });
+    movePillR(i);
+    state.status = b.dataset.s;
     U.haptic('light');
     loadList().catch(function (e) { U.toast(e.message, 'err'); });
   });
 
-  el.searchInput.addEventListener('input', U.debounce(function () {
-    state.q = el.searchInput.value.trim();
+  $('searchInput').addEventListener('input', U.debounce(function () {
+    state.q = $('searchInput').value.trim();
     loadList().catch(function (e) { U.toast(e.message, 'err'); });
   }, 300));
 
-  el.plist.addEventListener('click', function (ev) {
-    const btn = ev.target.closest('[data-act]');
-    if (!btn) return;
-    const row = btn.closest('.prow');
-    if (row) rowAction(btn.dataset.act, row.dataset.id);
+  $('plist').addEventListener('click', function (ev) {
+    const row = ev.target.closest('.iorow');
+    if (!row) return;
+    const p = state.list.find(function (x) { return String(x.id) === row.dataset.id; });
+    if (p) openActions(p);
   });
+
+  $('actionBack').addEventListener('click', function (ev) {
+    if (ev.target === $('actionBack')) closeBack($('actionBack'));
+    const b = ev.target.closest('.as-btn');
+    if (b) handleAction(b.dataset.a);
+  });
+  $('asCancel').addEventListener('click', function () { closeBack($('actionBack')); });
 
   $('edSave').addEventListener('click', saveEdit);
-  $('edCancel').addEventListener('click', function () { closeModal(el.editModal); });
-  $('delConfirm').addEventListener('click', confirmDelete);
-  $('delCancel').addEventListener('click', function () { closeModal(el.delModal); });
-  [el.editModal, el.delModal].forEach(function (m) {
-    m.addEventListener('click', function (ev) { if (ev.target === m) closeModal(m); });
+  $('edCancel').addEventListener('click', function () { closeBack($('editBack')); });
+  $('editBack').addEventListener('click', function (ev) {
+    if (ev.target === $('editBack')) closeBack($('editBack'));
   });
 
-  // ------------------------------------------------------------ boot
+  $('delConfirm').addEventListener('click', confirmDelete);
+  $('delCancel').addEventListener('click', function () { closeBack($('delBack')); });
+  $('delBack').addEventListener('click', function (ev) {
+    if (ev.target === $('delBack')) closeBack($('delBack'));
+  });
+
+  // ---------------------------------------------------------------- boot
   async function boot() {
     try {
       const me = await U.api('/api/admin/whoami');
-      const name = me.first_name || me.username || 'مدیر';
-      el.meChip.textContent = '👤 ' + name;
-      el.lock.classList.add('hidden');
-      el.panel.classList.remove('hidden');
+      $('meChip').textContent = '👤 ' + (me.first_name || me.username || 'مدیر');
+      $('lock').classList.add('hidden');
+      $('panel').classList.remove('hidden');
       await refresh();
       setInterval(refresh, 45000);
     } catch (e) {
-      el.panel.classList.add('hidden');
-      el.lock.classList.remove('hidden');
-      if (e.message && e.message.indexOf('دسترسی') === -1 && e.message.indexOf('احراز') === -1) {
-        U.toast(e.message, 'err');
-      }
+      $('panel').classList.add('hidden');
+      $('lock').classList.remove('hidden');
     }
   }
-
   boot();
 })();

@@ -3,173 +3,188 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#070b16">
+  <meta name="theme-color" content="#0a0a0b">
   <title>پنل مدیریت پروکسی</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-  <div class="aurora">
-    <span class="blob b1"></span>
-    <span class="blob b2"></span>
-    <span class="blob b3"></span>
+
+<!-- lock -->
+<div id="lock" class="app lock hidden">
+  <div class="l-ic" id="lockIc"></div>
+  <h3>دسترسی مدیریت ندارید</h3>
+  <p>این پنل فقط برای ادمین ربات است. شناسهٔ خود را با دستور <b>/id</b> بگیرید و در فایل <code>.env</code> تنظیم کنید:</p>
+  <code>ADMIN_IDS=&lt;your_id&gt;</code>
+</div>
+
+<div id="panel" class="app hidden">
+
+  <!-- topbar -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="mark" id="brandMark"></div>
+      <div>
+        <h1>پنل مدیریت</h1>
+        <p><span class="live-dot"></span> کنترل کامل پروکسی‌ها</p>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span class="me-chip" id="meChip">مدیر</span>
+      <button class="icon-btn" id="refreshBtn" aria-label="تازه‌سازی"></button>
+    </div>
+  </header>
+
+  <!-- stats -->
+  <div class="panel-stats">
+    <div class="pstat">
+      <div class="ps-top"><span class="ps-ic">🗂</span></div>
+      <div class="ps-val" id="psTotal">0</div>
+      <div class="ps-k">کل پروکسی‌ها</div>
+      <div class="ps-bar acc"><i id="barTotal" style="width:100%"></i></div>
+    </div>
+    <div class="pstat">
+      <div class="ps-top"><span class="ps-ic">●</span></div>
+      <div class="ps-val" id="psActive">0</div>
+      <div class="ps-k">فعال</div>
+      <div class="ps-bar ok"><i id="barActive" style="width:0%"></i></div>
+    </div>
+    <div class="pstat">
+      <div class="ps-top"><span class="ps-ic">◆</span></div>
+      <div class="ps-val" id="psUsed">0</div>
+      <div class="ps-k">استفاده‌شده</div>
+      <div class="ps-bar warn"><i id="barUsed" style="width:0%"></i></div>
+    </div>
+    <div class="pstat">
+      <div class="ps-top"><span class="ps-ic">⚡</span></div>
+      <div class="ps-val"><span id="psPing">0</span><small> ms</small></div>
+      <div class="ps-k">میانگین پینگ</div>
+      <div class="ps-bar"><i id="barPing" style="width:0%"></i></div>
+    </div>
   </div>
 
-  <!-- lock screen (shown when not admin) -->
-  <div id="lock" class="shell lock hidden">
-    <div class="l-ic">🔒</div>
-    <h3>دسترسی مدیریت ندارید</h3>
-    <p>این پنل فقط برای ادمین ربات است. شناسهٔ تلگرامی خود را با دستور <b>/id</b> بگیرید و در فایل <code>.env</code> مقدار زیر را تنظیم کنید:</p>
-    <code>ADMIN_IDS=&lt;your_id&gt;</code>
-  </div>
-
-  <div id="panel" class="shell hidden">
-    <header class="hero">
-      <div class="hero-row">
-        <div class="brand">
-          <div class="logo">
-            <svg viewBox="0 0 24 24"><path d="M12 1.5A4.5 4.5 0 0 0 7.5 6v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1.5V6A4.5 4.5 0 0 0 12 1.5zm2.5 6.5h-5V6a2.5 2.5 0 0 1 5 0v2z"/></svg>
-          </div>
-          <div>
-            <h1>پنل مدیریت پروکسی</h1>
-            <p><span class="dot-live"></span>افزودن · ویرایش · حذف · تست پینگ</p>
-          </div>
-        </div>
-        <span class="me-chip" id="meChip">مدیر</span>
-      </div>
-      <div class="stat-pills">
-        <span class="pill">🗂 <b id="stTotal">—</b> کل</span>
-        <span class="pill">🟢 <b id="stActive">—</b> فعال</span>
-        <span class="pill">🟠 <b id="stUsed">—</b> استفاده‌شده</span>
-        <span class="pill">⚡ <b id="stPing">—</b> میانگین</span>
-      </div>
-    </header>
-
-    <!-- add -->
-    <section class="card" style="animation-delay:60ms">
-      <h2><span class="h-ic">➕</span> افزودن پروکسی جدید</h2>
-      <div class="field">
-        <label for="addInput">لینک‌ها (هر خط یک لینک — mtproto / socks / t.me / host:port:secret)</label>
-        <textarea id="addInput" class="ltr" spellcheck="false"
-          placeholder="tg://proxy?server=1.2.3.4&port=443&secret=ee...
+  <!-- add -->
+  <section class="card">
+    <h2><span class="h-ic" id="addIc"></span> افزودن پروکسی جدید
+      <span class="h-right">هر تعداد لینک، هر فرمتی</span>
+    </h2>
+    <div class="field">
+      <label for="addInput">لینک‌ها — هر خط یک لینک</label>
+      <textarea id="addInput" class="ltr" spellcheck="false"
+        placeholder="tg://proxy?server=1.2.3.4&port=443&secret=ee...
 https://t.me/socks?server=1.2.3.4&port=1080
 5.9.243.117:8443:dd0000..."></textarea>
-      </div>
-      <div class="field">
-        <label for="addLabel">برچسب (اختیاری — مثلاً 🇩🇪 آلمان · فرانکفورت)</label>
-        <input type="text" id="addLabel" placeholder="🇩🇪 آلمان · فرانکفورت">
-      </div>
-      <div class="add-actions">
-        <button class="btn primary" id="addBtn">✅ افزودن به لیست</button>
-        <button class="btn ghost" id="clearAddBtn">پاک‌کردن</button>
-      </div>
-      <div class="hint">لینک‌ها بعد از افزودن، خودکار تست پینگ می‌شوند.</div>
-    </section>
-
-    <!-- toolbar -->
-    <div class="toolbar">
-      <div class="chips" id="statusFilters">
-        <button class="chip active" data-s="all">🗂 همه</button>
-        <button class="chip" data-s="active">🟢 فعال</button>
-        <button class="chip" data-s="used">🟠 استفاده‌شده</button>
-      </div>
-      <button class="btn ghost" id="pingAllBtn" style="flex:none">📡 تست همه</button>
     </div>
-    <div class="search-wrap">
-      <input type="text" id="searchInput" placeholder="جستجو در برچسب یا آدرس…">
+    <div class="field">
+      <label for="addLabel">برچسب (اختیاری)</label>
+      <input type="text" id="addLabel" placeholder="آلمان · فرانکفورت">
     </div>
+    <div class="add-actions">
+      <button class="btn btn-primary" id="addBtn">افزودن به لیست</button>
+      <button class="btn btn-secondary" id="clearAddBtn">پاک‌کردن</button>
+    </div>
+    <div class="hint">لینک‌ها بلافاصله تست پینگ می‌شوند.</div>
+  </section>
 
-    <section class="card" style="animation-delay:120ms">
-      <h2><span class="h-ic">📋</span> لیست پروکسی‌ها <span id="listCount" style="color:var(--text-3);font-weight:600;font-size:12px"></span></h2>
-      <div id="plist" class="plist">
-        <div class="skel"></div>
-        <div class="skel"></div>
-      </div>
-      <div id="pempty" class="empty hidden">
-        <span class="em-ic">🗂</span>
-        <h4>چیزی پیدا نشد</h4>
-        <p>با فیلترهای دیگر یا افزودن پروکسی جدید شروع کنید.</p>
-      </div>
-    </section>
-
-    <footer class="foot">تغییرات بلافاصله در مینی‌اپ کاربران اعمال می‌شود ✓</footer>
+  <!-- toolbar -->
+  <div class="segmented" id="statusSeg">
+    <div class="seg-pill" id="segPill"></div>
+    <button class="active" data-s="all">همه</button>
+    <button data-s="active">فعال</button>
+    <button data-s="used">استفاده‌شده</button>
+  </div>
+  <div class="toolbar-row">
+    <div class="search-wrap"><input type="text" id="searchInput" placeholder="جستجو در برچسب یا آدرس…"></div>
+    <button class="btn btn-secondary" id="pingAllBtn" style="flex:none;padding:12px 16px">تست همه</button>
   </div>
 
-  <!-- edit modal -->
-  <div class="modal" id="editModal">
-    <div class="sheet">
-      <div class="sheet-grip"></div>
-      <h3>✏️ ویرایش پروکسی <span id="editId" style="color:var(--acc-a)"></span></h3>
-      <div class="sub">تغییرات ذخیره‌شده، بلافاصله اعمال می‌شود.</div>
+  <!-- list -->
+  <section class="card">
+    <h2><span class="h-ic" id="listIc"></span> لیست پروکسی‌ها
+      <span class="h-right" id="listCount"></span>
+    </h2>
+    <div id="plist" class="ios-list">
+      <div class="skel" style="height:64px;border-radius:0"></div>
+      <div class="skel" style="height:64px;border-radius:0;border-top:none"></div>
+    </div>
+    <div id="pempty" class="empty hidden" style="border:none;background:transparent;padding:30px 10px">
+      <div class="em-ic" id="pemptyIc"></div>
+      <h4>چیزی پیدا نشد</h4>
+      <p>فیلترها رو عوض کن یا پروکسی جدید اضافه کن.</p>
+    </div>
+  </section>
 
-      <div class="field">
-        <label>برچسب</label>
-        <input type="text" id="edLabel" placeholder="🇩🇪 آلمان · فرانکفورت">
-      </div>
-      <div class="form-row">
-        <div class="field">
-          <label>وضعیت</label>
-          <select id="edStatus">
-            <option value="active">🟢 فعال</option>
-            <option value="used">🟠 استفاده‌شده</option>
-          </select>
-        </div>
-        <div class="field">
-          <label>نوع</label>
-          <select id="edType">
-            <option value="mtproto">MTProto</option>
-            <option value="socks">SOCKS5</option>
-          </select>
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="field">
-          <label>سرور</label>
-          <input type="text" id="edServer" class="ltr" placeholder="1.2.3.4">
-        </div>
-        <div class="field">
-          <label>پورت</label>
-          <input type="number" id="edPort" class="ltr" placeholder="443">
-        </div>
-      </div>
-      <div class="field" id="edSecretWrap">
-        <label>Secret (mtproto)</label>
-        <input type="text" id="edSecret" class="ltr" spellcheck="false" placeholder="ee...">
-      </div>
-      <div class="form-row" id="edAuthWrap">
-        <div class="field">
-          <label>نام کاربری (socks)</label>
-          <input type="text" id="edUser" class="ltr" placeholder="اختیاری">
-        </div>
-        <div class="field">
-          <label>رمز عبور (socks)</label>
-          <input type="text" id="edPass" class="ltr" placeholder="اختیاری">
-        </div>
-      </div>
+  <div class="foot">تغییرات بلافاصله در مینی‌اپ کاربران اعمال می‌شود</div>
+</div>
 
-      <div class="sheet-actions">
-        <button class="btn primary" id="edSave">💾 ذخیره</button>
-        <button class="btn ghost" id="edCancel">انصراف</button>
-      </div>
+<!-- ============ action sheet (row actions) ============ -->
+<div class="sheet-back" id="actionBack">
+  <div class="sheet asheet">
+    <div class="sheet-grip"></div>
+    <div class="as-title" id="asTitle"></div>
+    <div class="as-group">
+      <button class="as-btn" data-a="ping"><span id="a1"></span>تست پینگ</button>
+      <button class="as-btn" data-a="status"><span id="a2"></span>تغییر وضعیت</button>
+      <button class="as-btn" data-a="edit"><span id="a3"></span>ویرایش اطلاعات</button>
+      <button class="as-btn danger" data-a="del"><span id="a4"></span>حذف پروکسی</button>
+    </div>
+    <button class="as-cancel" id="asCancel">انصراف</button>
+  </div>
+</div>
+
+<!-- ============ edit sheet ============ -->
+<div class="sheet-back" id="editBack">
+  <div class="sheet">
+    <div class="sheet-grip"></div>
+    <h3>ویرایش پروکسی <span id="editId" style="color:var(--text-3)"></span></h3>
+    <div class="sub">تغییرات ذخیره‌شده، بلافاصله اعمال می‌شود.</div>
+
+    <div class="field"><label>برچسب</label>
+      <input type="text" id="edLabel" placeholder="آلمان · فرانکفورت"></div>
+    <div class="form-row">
+      <div class="field"><label>وضعیت</label>
+        <select id="edStatus"><option value="active">فعال</option><option value="used">استفاده‌شده</option></select></div>
+      <div class="field"><label>نوع</label>
+        <select id="edType"><option value="mtproto">MTProto</option><option value="socks">SOCKS5</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>سرور</label>
+        <input type="text" id="edServer" class="ltr" placeholder="1.2.3.4"></div>
+      <div class="field"><label>پورت</label>
+        <input type="number" id="edPort" class="ltr" placeholder="443"></div>
+    </div>
+    <div class="field" id="edSecretWrap"><label>Secret (mtproto)</label>
+      <input type="text" id="edSecret" class="ltr" spellcheck="false" placeholder="ee..."></div>
+    <div class="form-row" id="edAuthWrap">
+      <div class="field"><label>نام کاربری</label>
+        <input type="text" id="edUser" class="ltr" placeholder="اختیاری"></div>
+      <div class="field"><label>رمز عبور</label>
+        <input type="text" id="edPass" class="ltr" placeholder="اختیاری"></div>
+    </div>
+    <div class="sheet-actions">
+      <button class="btn btn-primary" id="edSave">ذخیره تغییرات</button>
+      <button class="btn btn-secondary" id="edCancel">انصراف</button>
     </div>
   </div>
+</div>
 
-  <!-- delete modal -->
-  <div class="modal" id="delModal">
-    <div class="sheet">
-      <div class="sheet-grip"></div>
-      <h3>🗑 حذف پروکسی؟</h3>
-      <div class="sub" id="delDesc">این عمل برگشت‌پذیر نیست.</div>
-      <div class="sheet-actions">
-        <button class="btn danger" id="delConfirm">حذف قطعی</button>
-        <button class="btn ghost" id="delCancel">انصراف</button>
-      </div>
+<!-- ============ delete alert ============ -->
+<div class="alert-back" id="delBack">
+  <div class="alert">
+    <div class="a-body">
+      <h4>حذف پروکسی؟</h4>
+      <p id="delDesc">این عمل برگشت‌پذیر نیست.</p>
+    </div>
+    <div class="a-actions">
+      <button id="delCancel">لغو</button>
+      <button class="destructive" id="delConfirm">حذف</button>
     </div>
   </div>
+</div>
 
-  <div id="toast" class="toast"></div>
+<div id="toast" class="toast"></div>
 
-  <script src="/static/js/common.js"></script>
-  <script src="/static/js/panel.js"></script>
+<script src="/static/js/common.js"></script>
+<script src="/static/js/panel.js"></script>
 </body>
 </html>
