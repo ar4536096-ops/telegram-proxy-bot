@@ -17,10 +17,17 @@ def main_keyboard(cfg: Config, is_admin: bool = False) -> InlineKeyboardMarkup:
 
 
 async def cmd_start(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    import logging
     cfg: Config = context.bot_data["cfg"]
     db: Database = context.bot_data["db"]
     stats = await db.stats()
     user = update.effective_user
+    if user:
+        # helps bootstrap ADMIN_IDS from server logs
+        logging.getLogger("proxybot").info(
+            "USER id=%s name=%s username=@%s",
+            user.id, user.full_name, user.username or "-",
+        )
     name = user.first_name or "دوست عزیز"
     is_admin = cfg.is_admin(user.id if user else None)
     await update.message.reply_text(
