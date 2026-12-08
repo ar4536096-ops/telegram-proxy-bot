@@ -23,7 +23,6 @@ class Config:
     def __init__(self) -> None:
         self.bot_token: str = os.getenv("BOT_TOKEN", "").strip()
         self.admin_ids: set[int] = _parse_admin_ids(os.getenv("ADMIN_IDS", ""))
-        self.base_url: str = os.getenv("BASE_URL", "http://localhost:8080").strip().rstrip("/")
         self.port: int = int(os.getenv("PORT", "8080"))
         self.db_path: str = os.getenv("DB_PATH", str(BASE_DIR / "proxies.db"))
         self.web_only: bool = os.getenv("WEB_ONLY", "").strip().lower() in {"1", "true", "yes", "on"}
@@ -34,6 +33,26 @@ class Config:
         # Demo mode: no bot token or WEB_ONLY → panel works with X-Demo header,
         # sample data is seeded so the UI can be previewed without Telegram.
         self.demo_mode: bool = self.web_only or not self.bot_token
+
+    @property
+    def base_url(self) -> str:
+        """BASE_URL read fresh from .env on every access.
+
+        The trycloudflare watchdog rewrites BASE_URL when the tunnel
+        restarts (new hostname) — reading it live means bot links and
+        menu buttons pick up the new URL without restarting the bot.
+        """
+        try:
+            with open(BASE_DIR / ".env", "r", encoding="utf-8") as fh:
+                for line in fh:
+                    line = line.strip()
+                    if line.startswith("BASE_URL="):
+                        val = line.split("=", 1)[1].strip().strip("\"'")
+                        if val:
+                            return val.rstrip("/")
+        except OSError:
+            pass
+        return os.getenv("BASE_URL", "http://localhost:8080").strip().rstrip("/")
 
     @property
     def user_app_url(self) -> str:
