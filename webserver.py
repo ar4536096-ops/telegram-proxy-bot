@@ -4,6 +4,7 @@ from __future__ import annotations
 import hmac
 import hashlib
 import json
+import os
 import time
 from typing import Any, Optional
 from urllib.parse import parse_qsl
@@ -146,6 +147,37 @@ async def api_click(request: web.Request) -> web.Response:
     return ok(True)
 
 
+# --------------------------------------------------- speed test (fallback)
+async def speed_down(request: web.Request) -> web.StreamResponse:
+    """Stream N random bytes — used by the mini-app speed test fallback."""
+    try:
+        n = int(request.query.get("bytes", "1048576"))
+    except ValueError:
+        n = 1048576
+    n = max(1024, min(n, 50 * 1024 * 1024))
+    resp = web.StreamResponse(
+        headers={"Content-Type": "application/octet-stream", "Cache-Control": "no-store"}
+    )
+    await resp.prepare(request)
+    block = os.urandom(65536)
+    sent = 0
+    while sent < n:
+        piece = block if n - sent >= len(block) else block[: n - sent]
+        await resp.write(piece)
+        sent += len(piece)
+    await resp.write_eof()
+    return resp
+
+
+async def speed_up(request: web.Request) -> web.Response:
+    """Drain an upload body (speed-test fallback)."""
+    while True:
+        chunk = await request.content.read(65536)
+        if not chunk:
+            break
+    return ok(True)
+
+
 # ------------------------------------------------------------------ admin
 async def admin_whoami(request: web.Request) -> web.Response:
     return ok(await require_admin(request))
@@ -212,6 +244,8 @@ async def admin_update(request: web.Request) -> web.Response:
     fields: dict[str, Any] = {}
     if "label" in body:
         fields["label"] = str(body.get("label") or "").strip()
+    if "wheel_label" in body:
+        fields["wheel_label"] = str(body.get("wheel_label") or "").strip()
     if "status" in body:
         st = str(body.get("status") or "")
         if st not in {"active", "used"}:
@@ -325,6 +359,8 @@ def create_app(db: Database, cfg: Config) -> web.Application:
     app.router.add_get("/api/stats", api_stats)
     app.router.add_get("/api/proxies", api_proxies)
     app.router.add_post("/api/click/{id}", api_click)
+    app.router.add_get("/api/speedtest", speed_down)
+    app.router.add_post("/api/speedtest/up", speed_up)
 
     app.router.add_get("/api/admin/whoami", admin_whoami)
     app.router.add_get("/api/admin/stats", admin_stats)

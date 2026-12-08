@@ -1,16 +1,15 @@
-/* Mini-app: proxies · wheel · reaction game · account */
+/* Mini-app: proxies · real speed test · wheel · account */
 (function () {
   'use strict';
   const U = window.UI;
   const $ = function (id) { return document.getElementById(id); };
 
-  // inject icons ----------------------------------------------------------
+  // icons ---------------------------------------------------------------
   $('brandMark').innerHTML = U.icons.bolt;
   $('refreshBtn').innerHTML = U.icons.refresh;
   $('emptyIc').innerHTML = U.icons.server;
-  $('emptyRetry').innerHTML = 'تلاش دوباره';
   ['ic-connect', 'ic-server2'].forEach(function (id) { $(id).innerHTML = U.icons.link; });
-  $('ic-best').innerHTML = U.icons.target;
+  $('ic-best').innerHTML = U.icons.speed;
   $('ic-wheel').innerHTML = U.icons.wheel;
   $('ic-panel').innerHTML = U.icons.lock;
   $('ic-share').innerHTML = U.icons.share;
@@ -18,7 +17,7 @@
   ['chev1', 'chev2', 'chev3', 'chev4'].forEach(function (id) { $(id).innerHTML = U.icons.chev; });
   (function () {
     const tabs = document.querySelectorAll('.tabbar .tab');
-    const iconFor = [U.icons.server, U.icons.wheel, U.icons.game, U.icons.user];
+    const iconFor = [U.icons.server, U.icons.speed, U.icons.wheel, U.icons.user];
     tabs.forEach(function (t, i) { t.querySelector('.ti').innerHTML = iconFor[i]; });
   })();
 
@@ -26,8 +25,6 @@
   const tabbar = $('tabbar');
   const tabInd = $('tabInd');
   let pageIndex = 0;
-
-  // anchor indicator at the RIGHT (RTL: tab #0 is rightmost) → move left per index
   tabInd.style.left = 'auto';
   tabInd.style.right = '8px';
 
@@ -40,7 +37,7 @@
     document.querySelectorAll('.page').forEach(function (p, i) {
       p.classList.toggle('active', i === idx);
     });
-    if (idx === 1) buildWheel();
+    if (idx === 2) buildWheel();
     if (idx === 3) renderAccount();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -84,9 +81,7 @@
           '<span class="pc-ico ' + p.type + '">' + typeIcon(p) + '</span>' +
           '<div class="pc-main">' +
             '<h3>' + U.escapeHtml(label) + '</h3>' +
-            '<div class="pc-sub">' + typeTag(p) +
-              '<span class="tag">#' + p.id + '</span>' +
-            '</div>' +
+            '<div class="pc-sub">' + typeTag(p) + '<span class="tag">#' + p.id + '</span></div>' +
           '</div>' +
           '<span class="ping-badge ' + U.pingClass(p.ping_ms) + '"><i class="dot"></i>' + U.escapeHtml(U.fmtPing(p.ping_ms)) + '</span>' +
         '</div>' +
@@ -176,7 +171,6 @@
     }
   }
 
-  // proxy card actions (delegated — works for list + wheel result)
   function bindCardActions(root) {
     root.addEventListener('click', function (ev) {
       const btn = ev.target.closest('[data-act]');
@@ -211,10 +205,157 @@
     load();
   });
 
+  // ========================================================== SPEED TEST
+  const CF = 'https://speed.cloudflare.com';
+  let spdRunning = false;
+  let spdMode = 'cf';
+
+  function setRing(p) { $('spdRing').style.setProperty('--p', Math.max(0, Math.min(100, p))); }
+  function setBar(p) { $('spdBar').style.width = Math.round(Math.max(0, Math.min(1, p)) * 100) + '%'; }
+  function setStage(t) { $('spdStage').textContent = t; }
+  function setUnit(t) { $('spdUnit').textContent = t; }
+
+  async function probeCF() {
+    try {
+      const ctrl = new AbortController();
+      const timer = setTimeout(function () { ctrl.abort(); }, 5000);
+      await fetch(CF + '/__down?bytes=0&nc=' + Date.now(), { cache: 'no-store', signal: ctrl.signal });
+      clearTimeout(timer);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function pingOnce(useCF) {
+    const url = useCF
+      ? CF + '/__down?bytes=0&nc=' + Date.now() + '-' + Math.random()
+      : '/api/health?nc=' + Date.now() + '-' + Math.random();
+    const t0 = performance.now();
+    await fetch(url, { cache: 'no-store' });
+    return performance.now() - t0;
+  }
+
+  async function runSpeedTest() {
+    if (spdRunning) return;
+    spdRunning = true;
+    const btn = $('spdStart');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spin">⏳</span> در حال تست…';
+    $('spdQuality').classList.add('hidden');
+    ['spdPing', 'spdDown', 'spdUp'].forEach(function (id) { $(id).textContent = '—'; });
+    setBar(0); setRing(0);
+    U.haptic('medium');
+
+    try {
+      spdMode = (await probeCF()) ? 'cf' : 'local';
+      $('spdFoot').textContent = spdMode === 'cf'
+        ? 'تست واقعی از طریق Cloudflare — نزدیک‌ترین سرور به شما'
+        : 'تست از طریق سرور برنامه (حالت آفلاین)';
+
+      // ---- PING (5 samples)
+      setStage('در حال تست پینگ…');
+      setUnit('ms');
+      const times = [];
+      for (let i = 0; i < 5; i++) {
+        const ms = await pingOnce(spdMode === 'cf');
+        times.push(ms);
+        $('spdVal').textContent = String(Math.round(ms));
+        setRing(6 + (i + 1) * 5);
+        setBar((i + 1) * 0.08);
+      }
+      const ping = Math.round(times.reduce(function (a, b) { return a + b; }, 0) / times.length);
+      $('spdPing').textContent = String(ping);
+
+      // ---- DOWNLOAD (15 MB streamed, live Mbps)
+      setStage('در حال تست دانلود…');
+      setUnit('Mbps');
+      const dlUrl = spdMode === 'cf'
+        ? CF + '/__down?bytes=15000000&nc=' + Date.now()
+        : '/api/speedtest?bytes=15000000&nc=' + Date.now();
+      const res = await fetch(dlUrl, { cache: 'no-store' });
+      const total = Number(res.headers.get('content-length')) || 15000000;
+      const reader = res.body.getReader();
+      let received = 0;
+      const t0 = performance.now();
+      while (true) {
+        const r = await reader.read();
+        if (r.done) break;
+        received += r.value.length;
+        const el = (performance.now() - t0) / 1000;
+        if (el > 0.25) {
+          $('spdVal').textContent = ((received * 8) / (el * 1e6)).toFixed(1);
+        }
+        const frac = received / total;
+        setRing(30 + Math.min(0.66, frac * 0.66) * 100 * 0.99);
+        setBar(0.08 + frac * 0.8);
+      }
+      const dlSec = Math.max(0.001, (performance.now() - t0) / 1000);
+      const dl = (received * 8) / (dlSec * 1e6);
+      $('spdDown').textContent = dl.toFixed(1);
+
+      // ---- UPLOAD (5 MB)
+      setStage('در حال تست آپلود…');
+      setRing(97);
+      const upN = 5 * 1024 * 1024;
+      const buf = new Uint8Array(upN);
+      const t1 = performance.now();
+      if (spdMode === 'cf') {
+        await fetch(CF + '/__up?nc=' + Date.now(), { method: 'POST', body: buf, cache: 'no-store' });
+      } else {
+        await fetch('/api/speedtest/up?nc=' + Date.now(), {
+          method: 'POST', body: buf, cache: 'no-store'
+        });
+      }
+      const upSec = Math.max(0.001, (performance.now() - t1) / 1000);
+      const up = (upN * 8) / (upSec * 1e6);
+      $('spdUp').textContent = up.toFixed(1);
+
+      // ---- done
+      setRing(100); setBar(1);
+      $('spdVal').textContent = dl.toFixed(1);
+      setUnit('Mbps');
+      setStage('تست کامل شد ✓');
+      showQuality(dl);
+      const best = U.store.get('bestspeed', 0);
+      if (dl > best) U.store.set('bestspeed', dl);
+      U.haptic('success');
+      U.toast('تست سرعت کامل شد ✓');
+    } catch (e) {
+      U.haptic('error');
+      setStage('تست ناموفق: ' + e.message);
+      U.toast(e.message, 'err');
+    } finally {
+      spdRunning = false;
+      btn.disabled = false;
+      btn.textContent = 'شروع تست سرعت';
+    }
+  }
+
+  function showQuality(dl) {
+    const q = $('spdQuality');
+    let cls, text;
+    if (dl >= 50) { cls = 'q-high'; text = '⚡ عالی — اینترنت فوق‌العاده‌ای داری!'; }
+    else if (dl >= 20) { cls = 'q-good'; text = '👍 خوب — برای استریم و کار عالیه'; }
+    else if (dl >= 8) { cls = 'q-mid'; text = '👌 متوسط — برای مرور وب کافیه'; }
+    else { cls = 'q-low'; text = '🐢 ضعیف — وای‌فای رو عوض کن!'; }
+    q.className = 'speed-quality ' + cls;
+    q.textContent = text;
+  }
+
+  $('spdStart').addEventListener('click', runSpeedTest);
+
   // =============================================================== WHEEL
   let wheelRotation = 0;
   let wheelBusy = false;
   let wheelProxies = [];
+
+  function wheelName(p) {
+    const custom = (p.wheel_label || '').trim();
+    if (custom) return custom;
+    const fromLabel = U.stripFlags(p.label).split('·')[0].trim();
+    return fromLabel || ('#' + p.id);
+  }
 
   function buildWheel() {
     const active = all.filter(function (p) { return p.status === 'active'; });
@@ -231,20 +372,24 @@
     $('spinBtn').disabled = false;
     const n = wheelProxies.length;
     const seg = 360 / n;
+    const LINE = 'rgba(255,255,255,.55)';
+    const colors = ['#17171a', '#33333d'];
     const stops = [];
     for (let i = 0; i < n; i++) {
-      const c = i % 2 === 0 ? '#17171a' : '#2c2c33';
-      stops.push(c + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg');
+      const a = i * seg;
+      const b = (i + 1) * seg;
+      stops.push(colors[i % 2] + ' ' + a + 'deg ' + (b - 1.3) + 'deg');
+      stops.push(LINE + ' ' + (b - 1.3) + 'deg ' + b + 'deg');
     }
     wheel.style.background = 'conic-gradient(' + stops.join(',') + ')';
-    // labels — radius in PX (percentage translate would use label's own size)
+
     const r = Math.round((labels.clientWidth || 300) * 0.33);
     labels.innerHTML = wheelProxies.map(function (p, i) {
       const mid = i * seg + seg / 2;
-      const name = U.stripFlags(p.label).split('·')[0].trim() || ('#' + p.id);
-      const short = name.length > 12 ? name.slice(0, 11) + '…' : name;
+      let name = wheelName(p);
+      if (name.length > 13) name = name.slice(0, 12) + '…';
       return '<span class="wheel-label" style="transform:translate(-50%,-50%) rotate(' + mid +
-        'deg) translateY(-' + r + 'px) rotate(' + (-mid) + 'deg)">' + U.escapeHtml(short) + '</span>';
+        'deg) translateY(-' + r + 'px) rotate(' + (-mid) + 'deg)"><i>' + U.escapeHtml(name) + '</i></span>';
     }).join('');
     $('wheelNote').textContent = n + ' پروکسی در گردونه';
   }
@@ -261,13 +406,10 @@
     const n = wheelProxies.length;
     const seg = 360 / n;
     const winner = Math.floor(Math.random() * n);
-    // pointer at top; segment i occupies [i*seg,(i+1)*seg) clockwise from top.
-    // after rotating clockwise by R, content under pointer is at (360 - R%360)%360
-    // we want that == winner*seg + small offset inside segment
     const offset = seg * (0.25 + Math.random() * 0.5);
     const targetMod = (winner * seg + offset) % 360;
     const currentMod = ((wheelRotation % 360) + 360) % 360;
-    let delta = (targetMod - currentMod + 360) % 360;
+    const delta = (targetMod - currentMod + 360) % 360;
     wheelRotation += 360 * 5 + delta;
     $('wheel').style.transform = 'rotate(' + wheelRotation + 'deg)';
 
@@ -306,108 +448,11 @@
   });
   bindCardActions($('rsBody'));
 
-  // ================================================================ GAME
-  const pad = $('pad');
-  let gState = 'idle'; // idle | waiting | ready | result | tooearly
-  let readyAt = 0;
-  let waitTimer = null;
-
-  function gameRender() {
-    const best = U.store.get('best', null);
-    const last = U.store.get('last', null);
-    const count = U.store.get('plays', 0);
-    $('gBest').textContent = best == null ? '—' : best;
-    $('gLast').textContent = last == null ? '—' : last;
-    $('gCount').textContent = count;
-    const aBest = $('aBest');
-    if (aBest) aBest.textContent = best == null ? '—' : best + ' ms';
-  }
-
-  function padSet(state, title, hint, ms) {
-    pad.className = 'reaction-pad state-' + state;
-    $('padTitle').textContent = title;
-    $('padHint').textContent = hint || '';
-    const badge = $('padBadge');
-    if (ms != null) {
-      badge.classList.remove('hidden');
-      badge.textContent = ms + ' ms';
-      const wrap = document.createElement('div');
-      wrap.className = 'rp-ms';
-      wrap.textContent = ms;
-      $('padHint').before(wrap);
-    } else {
-      badge.classList.add('hidden');
-    }
-    const olds = pad.querySelectorAll('.rp-ms');
-    if (ms == null) olds.forEach(function (o) { o.remove(); });
-    else if (olds.length > 1) olds.forEach(function (o, i) { if (i < olds.length - 1) o.remove(); });
-  }
-
-  function gameStart() {
-    if (gState === 'waiting') {
-      // too early!
-      clearTimeout(waitTimer);
-      gState = 'tooearly';
-      U.haptic('error');
-      $('gameMsg').textContent = 'زود زدی! ⏱ صبر کن سبز بشه';
-      padSet('tooearly', 'زود بود!', 'دوباره امتحان کن');
-      setTimeout(function () {
-        gState = 'idle';
-        padSet('wait', 'آماده‌ای؟', 'صبر کن تا سبز بشه…');
-        $('gameMsg').textContent = '';
-      }, 1400);
-      return;
-    }
-    if (gState === 'ready') {
-      const rt = Math.max(1, Math.round(performance.now() - readyAt));
-      gState = 'result';
-      U.haptic('success');
-      U.store.set('last', rt);
-      U.store.inc('plays');
-      const best = U.store.get('best', null);
-      if (best == null || rt < best) {
-        U.store.set('best', rt);
-        $('gameMsg').textContent = '🏆 رکورد جدید!';
-      } else if (rt < 200) {
-        $('gameMsg').textContent = '⚡ اعصاب فولادی!';
-      } else if (rt < 300) {
-        $('gameMsg').textContent = '👍 عالی بود';
-      } else {
-        $('gameMsg').textContent = 'خوبه، باز هم تلاش کن';
-      }
-      padSet('result', 'شدی!', 'برای دور بعد بزن', rt);
-      gameRender();
-      setTimeout(function () {
-        if (gState === 'result') {
-          gState = 'idle';
-          padSet('wait', 'آماده‌ای؟', 'صبر کن تا سبز بشه…');
-          $('gameMsg').textContent = '';
-        }
-      }, 2600);
-      return;
-    }
-    // idle / result → start new round
-    clearTimeout(waitTimer);
-    gState = 'waiting';
-    $('gameMsg').textContent = '';
-    padSet('wait', 'صبر…', 'هنوز سبز نشده!');
-    const delay = 1100 + Math.random() * 2600;
-    waitTimer = setTimeout(function () {
-      gState = 'ready';
-      readyAt = performance.now();
-      U.haptic('light');
-      padSet('ready', 'بزن!', 'الان!');
-    }, delay);
-  }
-
-  pad.addEventListener('click', gameStart);
-
   // ============================================================== ACCOUNT
   let isAdmin = false;
 
   function tgUser() {
-    const u = (U.TG && U.TG.initDataUnsafe && U.TG.initDataUnsafe.user) || null;
-    return u;
+    return (U.TG && U.TG.initDataUnsafe && U.TG.initDataUnsafe.user) || null;
   }
 
   function renderAccount() {
@@ -431,14 +476,12 @@
 
     $('aClicks').textContent = U.store.get('clicks', 0);
     $('aSpins').textContent = U.store.get('spins', 0);
-    const best = U.store.get('best', null);
-    $('aBest').textContent = best == null ? '—' : best + ' ms';
+    const best = U.store.get('bestspeed', 0);
+    $('aBest').textContent = best ? Number(best).toFixed(1) + ' Mbps' : '—';
 
     $('rowPanel').classList.toggle('hidden', !isAdmin);
-    gameRender();
   }
 
-  // admin check (authoritative: server-side initData validation)
   U.api('/api/admin/whoami').then(function (me) {
     isAdmin = !!(me && me.id);
     if (isAdmin) renderAccount();
@@ -461,11 +504,11 @@
   });
   $('rowAbout').addEventListener('click', function () {
     U.haptic('light');
-    U.toast('نسخه 2.0 · پروکسی پرسرعت تلگرام');
+    U.toast('نسخه 2.1 · پروکسی پرسرعت تلگرام');
   });
 
   // ================================================================= INIT
   setInterval(load, 60000);
   load();
-  gameRender();
+  renderAccount();
 })();

@@ -69,6 +69,7 @@
     share: S('<path d="M12 15V4"/><path d="M8 7.5 12 3.5l4 4"/><path d="M5.5 12.5v6A2 2 0 0 0 7.5 20.5h9a2 2 0 0 0 2-2v-6"/>'),
     info: S('<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/>'),
     target: S('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor" stroke="none"/>'),
+    speed: S('<path d="M4.5 17a7.5 7.5 0 1 1 15 0"/><path d="M12 17l4.2-6.6"/><circle cx="12" cy="17" r="1.35" fill="currentColor" stroke="none"/><path d="M5.4 12.8l1.5.5M18.6 12.8l-1.5.5M12 7.2v1.7"/>'),
     flag: S('<path d="M6 21V4.5"/><path d="M6 4.5h11l-2.4 3.6L17 12H6"/>')
   };
 

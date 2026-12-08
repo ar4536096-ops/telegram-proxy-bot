@@ -52,6 +52,29 @@
     <div class="foot">پینگ‌ها هر ۵ دقیقه خودکار تست می‌شوند</div>
   </section>
 
+  <!-- ======================= PAGE: SPEED ======================= -->
+  <section class="page" id="page-speed">
+    <div class="page-title">
+      <h2>تست سرعت اینترنت</h2>
+      <p>تست واقعی پینگ، دانلود و آپلود — نزدیک‌ترین سرور به شما</p>
+    </div>
+    <div class="speed-hero">
+      <div class="speed-ring" id="spdRing">
+        <div class="speed-num"><span id="spdVal">—</span><small id="spdUnit">Mbps</small></div>
+      </div>
+      <div class="speed-stage" id="spdStage">آماده برای شروع تست</div>
+      <div class="speed-bar"><i id="spdBar"></i></div>
+    </div>
+    <div class="stats-strip">
+      <div class="stat-cell"><div class="v" id="spdPing">—</div><div class="k">پینگ (ms)</div></div>
+      <div class="stat-cell"><div class="v" id="spdDown">—</div><div class="k">دانلود (Mbps)</div></div>
+      <div class="stat-cell"><div class="v" id="spdUp">—</div><div class="k">آپلود (Mbps)</div></div>
+    </div>
+    <button class="btn btn-primary btn-lg btn-block" id="spdStart">شروع تست سرعت</button>
+    <div class="speed-quality hidden" id="spdQuality"></div>
+    <div class="foot" id="spdFoot">تست واقعی از طریق Cloudflare — کیفیت اینترنت خودت رو بسنج 🚀</div>
+  </section>
+
   <!-- ======================= PAGE: WHEEL ======================= -->
   <section class="page" id="page-wheel">
     <div class="page-title">
@@ -68,25 +91,6 @@
       <div class="wheel-note" id="wheelNote">هر بار که بچرخونی، یک پروکسی شانسی انتخاب می‌شه</div>
     </div>
     <div id="wheelResult"></div>
-  </section>
-
-  <!-- ======================= PAGE: GAME ======================= -->
-  <section class="page" id="page-game">
-    <div class="page-title">
-      <h2>چالش رفلکس</h2>
-      <p>به‌محض اینکه دکمه سبز شد، بزن — سرعتت رو بسنج!</p>
-    </div>
-    <div class="game-info">
-      <div class="stat-cell"><div class="v" id="gBest">—</div><div class="k">بهترین رکورد</div></div>
-      <div class="stat-cell"><div class="v" id="gLast">—</div><div class="k">آخرین تلاش</div></div>
-      <div class="stat-cell"><div class="v" id="gCount">0</div><div class="k">تعداد بازی</div></div>
-    </div>
-    <div class="reaction-pad state-wait" id="pad">
-      <span class="rp-badge hidden" id="padBadge"></span>
-      <div class="rp-title" id="padTitle">آماده‌ای؟</div>
-      <div class="rp-hint" id="padHint">صبر کن تا سبز بشه…</div>
-    </div>
-    <div class="game-msg" id="gameMsg"></div>
   </section>
 
   <!-- ======================= PAGE: ACCOUNT ======================= -->
@@ -112,7 +116,7 @@
       </div>
       <div class="grow" style="cursor:default">
         <span class="g-ico" id="ic-best"></span>
-        <span class="g-label">بهترین رکورد بازی</span>
+        <span class="g-label">بهترین سرعت من</span>
         <span class="g-val" id="aBest">—</span>
       </div>
       <div class="grow" style="cursor:default">
@@ -155,8 +159,8 @@
 <nav class="tabbar" id="tabbar">
   <div class="tab-ind" id="tabInd"></div>
   <button class="tab active" data-page="page-proxy"><span class="ti"></span><span>پروکسی‌ها</span></button>
+  <button class="tab" data-page="page-speed"><span class="ti"></span><span>سرعت</span></button>
   <button class="tab" data-page="page-wheel"><span class="ti"></span><span>گردونه</span></button>
-  <button class="tab" data-page="page-game"><span class="ti"></span><span>بازی</span></button>
   <button class="tab" data-page="page-account"><span class="ti"></span><span>حساب</span></button>
 </nav>
 

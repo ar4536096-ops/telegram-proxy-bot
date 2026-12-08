@@ -153,6 +153,7 @@
     state.editing = p;
     $('editId').textContent = '#' + p.id;
     $('edLabel').value = p.label || '';
+    $('edWheel').value = p.wheel_label || '';
     $('edStatus').value = p.status;
     $('edType').value = p.type;
     $('edServer').value = p.server;
@@ -181,6 +182,7 @@
         method: 'PUT',
         body: {
           label: $('edLabel').value.trim(),
+          wheel_label: $('edWheel').value.trim(),
           status: $('edStatus').value,
           type: $('edType').value,
           server: $('edServer').value.trim(),

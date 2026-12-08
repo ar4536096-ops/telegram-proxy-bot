@@ -225,6 +225,7 @@ def serialize(p: dict, public: bool = False) -> dict:
         "username": p.get("username", ""),
         "password": p.get("password", ""),
         "label": p.get("label", "") or "",
+        "wheel_label": p.get("wheel_label", "") or "",
         "status": p.get("status", "active"),
         "ping_ms": p.get("ping_ms"),
         "uses": int(p.get("uses") or 0),

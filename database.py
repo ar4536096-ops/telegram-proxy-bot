@@ -29,7 +29,7 @@ CREATE INDEX IF NOT EXISTS idx_proxies_status ON proxies(status);
 
 EDITABLE_FIELDS = {
     "type", "server", "port", "secret", "username", "password",
-    "label", "status", "ping_ms", "fail_streak", "auto_used",
+    "label", "wheel_label", "status", "ping_ms", "fail_streak", "auto_used",
 }
 
 
@@ -48,6 +48,13 @@ class Database:
         self._db.row_factory = aiosqlite.Row
         await self._db.execute("PRAGMA journal_mode=WAL")
         await self._db.executescript(SCHEMA)
+        # lightweight migrations
+        cur = await self._db.execute("PRAGMA table_info(proxies)")
+        cols = {row[1] for row in await cur.fetchall()}
+        if "wheel_label" not in cols:
+            await self._db.execute(
+                "ALTER TABLE proxies ADD COLUMN wheel_label TEXT NOT NULL DEFAULT ''"
+            )
         await self._db.commit()
 
     async def close(self) -> None:
